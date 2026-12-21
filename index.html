@@ -126,13 +126,50 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
 .wsel{display:flex;gap:8px}
 .wsel button{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:6px 14px;font-size:12.5px;color:var(--muted)}
 .wsel button.active{background:#fff;color:#0b0d12;border-color:#fff}
+/* roles */
+.roleSel{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:rgba(7,15,46,.6);color:var(--ink);font-family:'Space Grotesk',sans-serif;font-size:13px}
+.viewas{position:sticky;top:57px;z-index:49;display:none;background:repeating-linear-gradient(45deg,#ffb03f 0 14px,#e89a28 14px 28px);color:#1d1403;font-family:'Space Grotesk',sans-serif;font-weight:700;text-align:center;padding:10px;font-size:14px}
+.viewas button{margin-left:12px;background:#1d1403;color:#ffd98a;border:none;border-radius:999px;padding:5px 14px;font-size:12px}
+body.role-client .staff-only, body.role-manager .owner-only{display:none !important}
+/* creatives */
+.creatives{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.creative{background:rgba(7,15,46,.45);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.creative .thumb{font-size:34px;margin-bottom:6px}
+.creative .n{font-size:12.5px;font-weight:600}
+.creative .s{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:3px}
+/* wip + checks + offer */
+.wip{display:flex;gap:12px;flex-wrap:wrap}
+.wip .w{background:rgba(7,15,46,.45);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:130px}
+.wip .w .n{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:600;color:var(--lime)}
+.wip .w .l{font-size:12px;color:var(--muted)}
+.check{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;flex-wrap:wrap}
+.check:last-child{border:none}
+.check .mono{color:var(--muted);font-size:12px}
+.offer{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.offer h3{font-size:17px;margin-bottom:6px}
+.offer h3 em{color:var(--lime);font-style:normal}
+.offer p{font-size:13.5px;color:var(--muted);line-height:1.55}
+.offer .cta{background:var(--lime);color:#0b0d12;border:none;border-radius:999px;padding:11px 22px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.case{margin-top:12px;border-left:3px solid var(--lime);padding-left:14px;font-size:13px;color:var(--muted);font-style:italic}
+.stale{background:rgba(255,176,63,.1);border:1px solid rgba(255,176,63,.4);border-radius:14px;padding:16px 18px;font-size:13.5px;color:#ffe3b3;margin-bottom:14px}
+.stale button{margin-left:10px;background:none;border:1px solid rgba(255,176,63,.5);color:var(--warn);border-radius:999px;padding:5px 12px;font-size:12px}
+.agentsum{display:flex;gap:10px;flex-wrap:wrap}
+.rec .note{display:block;margin-top:5px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--blue-soft)}
 </style>
 </head>
 <body>
 <header><div class="nav">
-  <span class="logo">▦ Brand<span>board</span> <span class="sub" style="margin-left:8px">Summit Trail Co. · Amazon US</span></span>
-  <span class="updated" id="updated"></span>
+  <span class="logo">▦ Brand<span>board</span> <span class="sub" style="margin-left:8px">WalkWell Footcare · Amazon US</span></span>
+  <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <select class="roleSel owner-only" id="roleSel" onchange="setRole(this.value)" title="Owner/admin only: view the dashboard as another role">
+      <option value="owner">View as: Owner / admin</option>
+      <option value="manager">View as: Account manager</option>
+      <option value="client">View as: Client</option>
+    </select>
+    <span class="updated" id="updated"></span>
+  </span>
 </div></header>
+<div class="viewas" id="viewas"></div>
 <main>
   <div class="tabs" id="tabs"></div>
 
@@ -185,6 +222,38 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
     <h2>Recommendations</h2>
     <div id="recs"></div>
     <p class="src">sorted by severity · critical = losing sales now · source: inventory snapshot, ads API, listing status</p>
+  </div>
+
+  <!-- 7. creatives & creative requests -->
+  <div class="recs">
+    <h2>Creatives &amp; requests</h2>
+    <div class="creatives" id="creatives"></div>
+    <p class="src">approved creatives go live on the listing within 48h</p>
+  </div>
+
+  <!-- 8. staff-only WIP (counts only) -->
+  <div class="recs staff-only">
+    <h2>Work in progress <span class="sub">(staff only · counts only)</span></h2>
+    <div class="wip" id="wip"></div>
+  </div>
+
+  <!-- data checks (staff) -->
+  <div class="recs staff-only">
+    <h2>Data checks <span class="sub">(vs independent Amazon source · pass &lt;1% · warn &lt;3% · fail above)</span></h2>
+    <div id="checks"></div>
+  </div>
+
+  <!-- 9. agents summary (staff) -->
+  <div class="recs staff-only">
+    <h2>Agents at a glance</h2>
+    <div class="agentsum" id="agentSum"></div>
+    <p class="src">full detail on the Agents tab · overdue agents are never shown to clients</p>
+  </div>
+
+  <!-- 10. expansion offer & case study (rotates daily) -->
+  <div class="recs">
+    <div class="offer" id="offer"></div>
+    <div class="case" id="caseStudy"></div>
   </div>
   </section>
 
@@ -239,12 +308,15 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
         <h2>Search demand <span class="sub">(SQP · weeks run Sunday–Saturday)</span></h2>
         <span class="wsel" id="wsel"></span>
       </div>
+      <div class="stale" id="sqpStale" style="display:none"></div>
+      <div id="sqpContent">
       <div class="kgrid" id="sqpKpis"></div>
       <div class="tblwrap"><table>
         <thead><tr><th>Query</th><th>Class</th><th class="num">Impressions</th><th class="num">Clicks</th><th class="num" title="clicks ÷ impressions">CTR</th><th class="num">vs prior window</th></tr></thead>
         <tbody id="sqpBody"></tbody>
       </table></div>
-      <p class="src">branded = contains the brand (space/hyphen ok) or a word ≥80% similar, same first letter, 4+ letters; "summer" is on the never-counts list · source: SQP weekly report · synced <span class="syncT"></span></p>
+      <p class="src">branded = contains the brand (space/hyphen ok) or a word ≥80% similar, same first letter, 4+ letters, minus the never-counts list · source: SQP weekly report · synced <span class="syncT"></span></p>
+      </div>
     </div>
   </section>
 
@@ -289,13 +361,13 @@ const now=new Date();
 for(let i=DAYS-1;i>=0;i--){
  const d=new Date(now);d.setDate(now.getDate()-i);
  const dow=d.getDay(), wk=(dow===0||dow===6)?1.25:1;
- const sales=+(320*wk*(0.75+r()*0.6)).toFixed(2);
- const units=Math.max(1,Math.round(sales/24));
+ const sales=+(5200*wk*(0.75+r()*0.6)).toFixed(2);
+ const units=Math.max(1,Math.round(sales/19));
  const sessions=Math.round(units*(9+r()*7));
- const adSpend=+(55*(0.7+r()*0.7)).toFixed(2);
- const adClicks=Math.round(adSpend/(0.9+r()*0.5));
- const adOrders=Math.round(adClicks*(0.08+r()*0.07));
- const adSales=+(adOrders*24*(0.9+r()*0.3)).toFixed(2);
+ const adSpend=+(820*(0.7+r()*0.7)).toFixed(2);
+ const adClicks=Math.round(adSpend/(1.0+r()*0.4));
+ const adOrders=Math.round(adClicks*(0.15+r()*0.07));
+ const adSales=+(adOrders*31*(0.9+r()*0.3)).toFixed(2);
  data.push({d,sales,units,sessions,adSpend,adClicks,adOrders,adSales});
 }
 /* freshness: last 2 calendar days are preliminary; latest FINAL day = index DAYS-3 */
@@ -367,11 +439,11 @@ function renderKPIs(){
  tiles.forEach((t,i)=>spark($("kc"+i),t[4],t[5]));
  /* summary line */
  const salesP=pct(S("sales"),P("sales")).toFixed(1);
- $("sumline").innerHTML=`<b>Biggest gain:</b> sales ${salesP>=0?"up":"down"} ${Math.abs(salesP)}% vs the prior ${range} days on ${roas.toFixed(1)}× ROAS. <b>Watch:</b> Merino Base Layer at 4 days of cover, and TACoS at ${tacos.toFixed(0)}%.`;
+ $("sumline").innerHTML=`<b>Biggest gain:</b> sales ${salesP>=0?"up":"down"} ${Math.abs(salesP)}% vs the prior ${range} days on ${roas.toFixed(1)}× ROAS. <b>Watch:</b> Heel Wedges at 2 weeks of cover, and TACoS at ${tacos.toFixed(0)}%.`;
  /* goal */
  const mStart=new Date(now.getFullYear(),now.getMonth(),1);
  const mDays=data.filter(x=>x.d>=mStart&&data.indexOf(x)<=FINAL_END);
- const mtd=sum(mDays,"sales"), GOAL=12000;
+ const mtd=sum(mDays,"sales"), GOAL=190000;
  const daysIn=mDays.length, daysTotal=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
  const fc=mtd/daysIn*daysTotal;
  $("goalNow").textContent=fmt$(mtd)+" / "+fmt$(GOAL);
@@ -381,11 +453,11 @@ function renderKPIs(){
 
 /* ---------- recommendations ---------- */
 const RECS=[
- ["critical","Merino Base Layer: 4 days of cover at current velocity","Send 40 units now or pause its ad group — stockout forecast Friday."],
- ["high","Search term &quot;hiking flask&quot; spent $31 with 0 orders in 14 days","Add as negative exact on the Discovery campaign."],
- ["high","Trail Runner Pro lost the featured offer twice this week","Reprice check: competitor undercutting by $1.20."],
- ["medium","Summit Backpack images score below category average","A+ refresh queued — approve the creative request."],
- ["low","Branded search impressions up 18% this month","Halo from the influencer post; no action needed."]];
+ ["critical","Heel Wedges: 2 weeks of cover before Black Friday demand","Restock now — send 1,240 units or the peak sells out."],
+ ["high","Raise bids on converting search terms","12 terms convert above 18% but sit below top-of-search; +20% bid captures them."],
+ ["high","Search term &quot;toe spacers yoga&quot; spent $180 with 0 orders","Add as negative exact on the Discovery campaign."],
+ ["medium","Fix main images on 3 listings","Below category CTR benchmark — swap to the v3 creative awaiting approval."],
+ ["low","Branded search impressions up 18% this month","Halo from the TikTok creator wave; no action needed."]];
 $("recs").innerHTML=RECS.map(([s,t,d])=>
  `<div class="rec"><span class="sev ${s}">${s}</span><div class="tx">${t}<small>${d}</small></div></div>`).join("");
 
@@ -405,13 +477,13 @@ document.querySelectorAll(".syncT").forEach(e=>e.textContent=new Date().toLocale
 /* ============ PRODUCTS: per-ASIN table ============ */
 const r2=rng(77);
 const PRODUCTS=[
- ["Trail Runner Pro","B0TRLRN001",0.26,42,6],["Summit Backpack 30L","B0SMTBP002",0.2,11,4],
- ["Thermal Flask 1L","B0THRFL003",0.18,120,9],["Merino Base Layer","B0MRNBL004",0.12,7,5],
- ["Camp Lantern Mini","B0CMPLT005",0.09,64,3],["Alpine Jacket","B0ALPJK006",0.15,18,2],
+ ["Metatarsal Pads (2-pack)","B0WWMTP001",0.26,1540,20],["Neuroma Pads","B0WWNRP002",0.2,588,14],
+ ["Heel Wedges","B0WWHLW003",0.18,252,18],["Arch Support Sleeves","B0WWARS004",0.12,910,9],
+ ["Gel Toe Separators","B0WWGTS005",0.09,1120,11],["Plantar Night Splint","B0WWPNS006",0.15,330,6],
 ].map(([name,asin,share,stock,vel])=>{
  const range30=data.slice(FINAL_END-29,FINAL_END+1);
  const sales=+(sum(range30,"sales")*share*(0.9+r2()*0.2)).toFixed(2);
- const units=Math.round(sales/ (18+r2()*14));
+ const units=Math.round(sales/ (14+r2()*12));
  const sessions=Math.round(units*(7+r2()*9));
  const adSpend=+(sum(range30,"adSpend")*share*(0.8+r2()*0.4)).toFixed(2);
  return {name,asin,sales,units,sessions,adSpend,stock,vel,
@@ -451,19 +523,19 @@ $("adKpis").innerHTML=[
  ["Ad CVR","ad orders ÷ ad clicks (NOT overall conversion)",(aOr/aCl*100).toFixed(1)+"%"],
 ].map(([l,t,v])=>`<div class="kcell"><div class="l" title="${t}">${l}</div><div class="v">${v}</div></div>`).join("");
 const CAMPS=[
- ["Trail Runner — Exact","SP",312,410,36,"ok"],["Brand Defense","SB",178,260,22,"ok"],
- ["Discovery — Broad","SP",241,520,19,"warn:high ACoS — trim broad terms"],
- ["Retargeting Display","SD",96,180,11,"ok"],["Flask Category","SP",84,96,2,"bad:$31 on zero-order terms"],
+ ["Metatarsal — Exact","SP",2860,2410,392,"ok"],["Brand Defense","SB",1140,1510,198,"ok"],
+ ["Discovery — Broad","SP",1980,3120,204,"warn:high ACoS — trim broad terms"],
+ ["Retargeting Display","SD",760,1240,117,"ok"],["Toe Spacer Category","SP",410,480,9,"bad:$180 on zero-order terms"],
 ];
 $("campBody").innerHTML=CAMPS.map(([n,t,sp,cl,or,flag])=>{
- const acos=sp/(or*24)*100, [cls,msg]=flag.split(":");
+ const acos=sp/(or*31)*100, [cls,msg]=flag.split(":");
  return `<tr><td><b>${n}</b></td><td>${t}</td>
   <td class="num">${fmt$(sp)}</td><td class="num">${cl}</td><td class="num">${or}</td>
   <td class="num">${(or/cl*100).toFixed(1)}%</td><td class="num">${acos.toFixed(0)}%</td>
   <td>${cls==="ok"?'<span class="chip-s c-ok">healthy</span>':cls==="warn"?`<span class="chip-s c-warn">${msg}</span>`:`<span class="chip-s c-bad">${msg}</span>`}</td></tr>`}).join("");
 
 /* ============ SEARCH DEMAND (SQP + branded rule) ============ */
-const BRAND="summit", NEVER=["summer"];
+const BRAND="walkwell", NEVER=["walking","walkway"];
 function sim(a,b){const m=a.length,n=b.length,D=[...Array(m+1)].map((_,i)=>[i,...Array(n)]);
  for(let j=0;j<=n;j++)D[0][j]=j;
  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
@@ -475,10 +547,10 @@ function brandClass(q){const words=q.toLowerCase().split(/[\s-]+/);
   if(w.length>=4&&w[0]===BRAND[0]&&sim(w,BRAND)>=0.8)return "misspelling"}
  return "non-branded"}
 const QUERIES=[
- ["summit trail backpack",8400],["summit-trail flask",3100],["sumit trail jacket",900],
- ["summmit backpack",640],["summer hiking pack",5200],["hiking backpack 30l",19400],
- ["insulated water bottle 1l",15800],["trail running shoes men",24100],
- ["merino base layer",9900],["camping lantern rechargeable",7300],
+ ["walkwell metatarsal pads",14200],["walk-well insoles",5300],["walkwel heel wedges",1700],
+ ["wallkwell pads",980],["walking shoes inserts",9100],["metatarsal pads ball of foot",38400],
+ ["mortons neuroma relief",29800],["heel wedge for supination",11600],
+ ["plantar fasciitis night splint",33500],["gel toe separators bunion",27200],
 ];
 let win=4;
 function renderSQP(){
@@ -521,7 +593,7 @@ const rf=rng(999);let finRows="";let open=null;
 for(let i=3;i>=0;i--){
  const end=new Date(now);end.setDate(now.getDate()-i*14-4);
  const start=new Date(end);start.setDate(end.getDate()-13);
- const gross=+(4200*(0.85+rf()*0.4)).toFixed(0);
+ const gross=+(68000*(0.85+rf()*0.4)).toFixed(0);
  const refunds=+(gross*(0.03+rf()*0.03)).toFixed(0);
  const fees=+(gross*0.26).toFixed(0), promos=+(gross*0.02).toFixed(0), ads=+(gross*0.16).toFixed(0);
  const payout=gross-refunds-fees-promos-ads;
@@ -539,16 +611,92 @@ $("finNote").textContent="source: settlement statements (post every ~2 weeks) ·
 const AGENTS=[
  ["Daily sales pull","Pulls Sales & Traffic + inventory each morning","Clean daily datasets in this dashboard","Numbers without logging into Seller Central","daily","Active","c-ok"],
  ["Re-pull window","Re-pulls the last 14 days nightly","Late Amazon corrections replace early numbers","The last 2 days stop lying to you","nightly","Active","c-ok"],
- ["Stockout watcher","Checks days-of-cover against velocity","Reorder alerts before stockouts","Out-of-stock is the most expensive bug","daily","Active","c-ok"],
+ ["Stockout watcher","Checks weeks-of-cover against velocity","Reorder alerts sized to real demand","Heel Wedges at 2w cover is how Black Fridays are lost","daily","Active","c-ok"],
  ["Weekly brand report","Assembles the weekly story with WoW deltas","A written report in your inbox each Monday","No analyst hours spent on spreadsheets","weekly","Completed","c-info"],
  ["SQP sync","Imports Search Query Performance Sundays","Branded vs non-branded demand trends","See demand before it hits sales","weekly","Overdue","c-bad"],
  ["Settlement importer","Parses settlement statements as they post","True payout, fees and refunds per period","Profit you can trust, not estimate","~2 weeks","Completed","c-info"],
  ["Account health check","Reads the seller performance report","Alerts on policy or performance flags","Catch risks before Amazon acts","daily","Not set up","c-mut"],
 ];
-$("agentGrid").innerHTML=AGENTS.map(([n,does,get,why,cad,st,cls])=>`
- <div class="agent"><div class="row"><h3>${n}</h3><span class="chip-s ${cls}">${st}</span></div>
-  <p class="meta"><b>What it does:</b> ${does}<br><b>What you get:</b> ${get}<br>
-  <b>Why it matters:</b> ${why}<br><b>Runs:</b> ${cad}</p></div>`).join("");
+let role="owner";
+function renderAgents(){
+ const list=role==="client"?[]:AGENTS;
+ $("agentGrid").innerHTML=list.map(([n,does,get,why,cad,st,cls])=>`
+  <div class="agent"><div class="row"><h3>${n}</h3><span class="chip-s ${cls}">${st}</span></div>
+   <p class="meta"><b>What it does:</b> ${does}<br><b>What you get:</b> ${get}<br>
+   <b>Why it matters:</b> ${why}<br><b>Runs:</b> ${cad}</p></div>`).join("")}
+renderAgents();
+
+/* ============ ROLES & VISIBILITY (§6) ============ */
+function setRole(r){role=r;
+ document.body.className=r==="owner"?"":"role-"+r;
+ const v=$("viewas");
+ if(r==="owner"){v.style.display="none"}
+ else{v.style.display="block";
+  v.innerHTML=`⚠ YOU ARE VIEWING AS ${r==="client"?"CLIENT — client-safe numbers only, no internal tools":"ACCOUNT MANAGER — staff panels visible, no settings"} <button onclick="document.getElementById('roleSel').value='owner';setRole('owner')">Exit view</button>`}
+ renderTabs();renderRecs();renderAgents();
+ if(role!=="owner")$("roleSel").classList.add("owner-only")}
+/* clients never see the Agents tab */
+const _renderTabs=renderTabs;
+renderTabs=function(){
+ const list=role==="client"?TABS.filter(([id])=>id!=="agents"):TABS;
+ if(role==="client"&&tab==="agents")tab="overview";
+ $("tabs").innerHTML=list.map(([id,l])=>
+  `<button class="${tab===id?'active':''}" onclick="setTab('${id}')">${l}</button>`).join("");
+ document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("active",s.id==="tab-"+tab))};
+
+/* recommendations with staff-only internal notes */
+const NOTES={0:"PO draft #4411 ready in ClickUp — needs Maya's approval",1:"negated in campaign draft, pending push"};
+function renderRecs(){$("recs").innerHTML=RECS.map(([s,t,d],i)=>
+ `<div class="rec"><span class="sev ${s}">${s}</span><div class="tx">${t}<small>${d}</small>
+  ${role!=="client"&&NOTES[i]?`<span class="note staff-only">🔒 internal: ${NOTES[i]}</span>`:""}</div></div>`).join("")}
+renderRecs();
+
+/* ============ CREATIVES & REQUESTS (§4.7) ============ */
+const CREATIVES=[
+ ["🖼️","Main image v3","live","c-ok"],["🎬","Lifestyle video 15s","in review","c-info"],
+ ["🅰️","A+ comparison module","requested","c-warn"],["📱","Mobile-first gallery","requested","c-warn"]];
+$("creatives").innerHTML=CREATIVES.map(([th,n,st,cls])=>
+ `<div class="creative"><div class="thumb">${th}</div><div class="n">${n}</div>
+  <div class="s"><span class="chip-s ${cls}">${st}</span></div></div>`).join("");
+
+/* ============ STAFF WIP — counts only (§4.8) ============ */
+$("wip").innerHTML=[["7","tasks in progress"],["3","awaiting client"],["2","blocked"],["12","done this week"]]
+ .map(([n,l])=>`<div class="w"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+
+/* ============ DATA CHECKS (§5): pass <1%, warn <3%, fail above ============ */
+const CHECKS=[
+ ["30-day sales vs Seller Central business report",0.4],
+ ["Units vs settlement line items",2.1],
+ ["Ad spend vs Ads console invoice",4.6]];
+$("checks").innerHTML=CHECKS.map(([n,v])=>{
+ const st=v<1?["c-ok","pass"]:v<3?["c-warn","warn"]:["c-bad","fail"];
+ return `<div class="check"><span>${n}</span>
+  <span><span class="mono">Δ ${v.toFixed(1)}%</span> <span class="chip-s ${st[0]}">${st[1]}</span></span></div>`}).join("");
+
+/* ============ AGENTS SUMMARY on overview (§4.9) ============ */
+const counts={};AGENTS.forEach(a=>counts[a[5]]=(counts[a[5]]||0)+1);
+$("agentSum").innerHTML=Object.entries(counts).map(([st,n])=>{
+ const cls=st==="Active"?"c-ok":st==="Completed"?"c-info":st==="Overdue"?"c-bad":"c-mut";
+ return `<span class="chip-s ${cls}" style="font-size:12px;padding:7px 14px">${n} ${st}</span>`}).join("")
+ +`<button class="wsel" style="border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:7px 14px;color:var(--muted);font-size:12px" onclick="setTab('agents')">Open agents →</button>`;
+
+/* ============ EXPANSION OFFERS (§4.10): rotate daily, lead with a channel not live ============ */
+const OFFERS=[
+ ["Walmart","Your shelf is empty on Walmart","Shoppers who find you on Amazon check Walmart for price. Same catalog, second shelf — we handle listing sync, inventory and ads.","After 90 days on Walmart, a footcare brand added 14% topline at 11% TACoS."],
+ ["TikTok Shop","TikTok Shop is where discovery happens","Creators demo the product, the shop closes the sale. We wire affiliate samples, GMV tracking and inventory holds.","A wellness brand's first creator wave: 2,100 units in 3 weeks, 38% new-to-brand."],
+ ["Shopify","Own the customer on your own store","Marketplace sales rent the customer; DTC owns them. We sync catalog, reviews and email flows from day one.","Moving 20% of sales DTC lifted blended margin 6 points for a comparable brand."]];
+const dayIdx=Math.floor(Date.now()/86400000)%OFFERS.length;
+const off=OFFERS[dayIdx];
+$("offer").innerHTML=`<div><h3>Expand: <em>${off[0]}</em> <span class="sub">(rotates daily)</span></h3><p>${off[1]}. ${off[2]}</p></div>
+ <button class="cta">Talk expansion →</button>`;
+$("caseStudy").textContent="Case study: "+off[3];
+
+/* ============ STALE SOURCE RULE (§2): warning instead of old numbers ============ */
+const SQP_STALE_DAYS=9, SQP_THRESHOLD=8;
+if(SQP_STALE_DAYS>SQP_THRESHOLD){
+ $("sqpStale").style.display="block";
+ $("sqpContent").style.display="none";
+ $("sqpStale").innerHTML=`⚠ <b>Search Query Performance is ${SQP_STALE_DAYS} days stale</b> (threshold ${SQP_THRESHOLD}d) — the SQP sync agent is overdue, so old numbers are hidden instead of shown as current. <button onclick="$('sqpContent').style.display='block';this.parentElement.style.display='none'">Show stale data anyway</button>`}
 </script>
 </body>
 </html>
