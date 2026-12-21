@@ -85,6 +85,47 @@ h1 em{color:var(--lime);font-style:normal}
 footer{border-top:1px solid var(--line);padding:28px;text-align:center;font-size:14px;color:var(--muted)}
 footer a{color:var(--lime);font-weight:700;text-decoration:none}
 .demo-badge{position:fixed;bottom:18px;left:18px;background:rgba(7,15,46,.85);border:1px solid var(--line);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 14px;border-radius:999px;z-index:80}
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tabs button{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:9px 18px;font-size:13.5px;color:var(--muted)}
+.tabs button.active{background:var(--lime);color:#0b0d12;border-color:var(--lime);font-weight:700}
+.tab{display:none}
+.tab.active{display:block}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+.panel h2{font-size:17px;margin-bottom:14px}
+/* tables */
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{background:rgba(7,15,46,.85);font-family:'Space Grotesk',sans-serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#c9d4ff;padding:11px 12px;text-align:left;cursor:pointer;white-space:nowrap}
+thead th.num{text-align:right}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--line)}
+tbody td.num{text-align:right;font-family:'JetBrains Mono',monospace}
+tbody tr:hover{background:rgba(255,255,255,.04)}
+.tfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pager{display:flex;gap:6px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.pager button{border:1px solid var(--line);background:var(--glass);border-radius:8px;padding:5px 11px;color:var(--ink);font-size:13px}
+.pager button:disabled{opacity:.35;cursor:not-allowed}
+.search{border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-size:13.5px;background:rgba(7,15,46,.5);color:var(--ink);font-family:Inter;min-width:230px}
+.chip-s{font-family:'JetBrains Mono',monospace;font-size:10px;border-radius:999px;padding:3px 9px}
+.c-ok{background:rgba(74,222,128,.14);color:var(--good)}
+.c-warn{background:rgba(255,176,63,.14);color:var(--warn)}
+.c-bad{background:rgba(255,95,110,.14);color:var(--bad)}
+.c-info{background:rgba(110,134,255,.15);color:var(--blue-soft)}
+.c-mut{background:rgba(169,171,214,.12);color:var(--muted)}
+.empty{color:var(--muted);font-size:13.5px;padding:18px 4px}
+/* agents */
+.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.agent{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px}
+.agent h3{font-size:15px;margin-bottom:4px}
+.agent .meta{font-size:12.5px;color:var(--muted);line-height:1.55}
+.agent .meta b{color:var(--ink);font-weight:600}
+.agent .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+.kcell .l{font-size:11.5px;color:var(--muted);border-bottom:1px dotted rgba(169,171,214,.4);display:inline-block;cursor:help;margin-bottom:4px}
+.kcell .v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600}
+.wsel{display:flex;gap:8px}
+.wsel button{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:6px 14px;font-size:12.5px;color:var(--muted)}
+.wsel button.active{background:#fff;color:#0b0d12;border-color:#fff}
 </style>
 </head>
 <body>
@@ -93,6 +134,9 @@ footer a{color:var(--lime);font-weight:700;text-decoration:none}
   <span class="updated" id="updated"></span>
 </div></header>
 <main>
+  <div class="tabs" id="tabs"></div>
+
+  <section class="tab active" id="tab-overview">
   <!-- 1. marketplace chips -->
   <div class="chips">
     <a class="mchip live" href="#"><span class="dot"></span> Amazon · live</a>
@@ -142,6 +186,97 @@ footer a{color:var(--lime);font-weight:700;text-decoration:none}
     <div id="recs"></div>
     <p class="src">sorted by severity · critical = losing sales now · source: inventory snapshot, ads API, listing status</p>
   </div>
+  </section>
+
+  <!-- PRODUCTS TAB -->
+  <section class="tab" id="tab-products">
+    <div class="panel">
+      <div class="t-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2>Per-product performance <span class="sub">(range: latest 30 final days)</span></h2>
+        <input class="search" placeholder="Search all products…" id="prodSearch" oninput="prodPage=1;renderProducts()">
+      </div>
+      <div class="tblwrap"><table id="prodTable">
+        <thead><tr>
+          <th onclick="prodSortBy('name')">Product / ASIN</th>
+          <th class="num" onclick="prodSortBy('sales')">Sales ▾</th>
+          <th class="num" onclick="prodSortBy('units')">Units</th>
+          <th class="num" onclick="prodSortBy('sessions')">Sessions</th>
+          <th class="num" onclick="prodSortBy('cvr')" title="units ÷ sessions — hidden under 50 sessions">CVR</th>
+          <th class="num" onclick="prodSortBy('adSpend')">Ad spend</th>
+          <th class="num" onclick="prodSortBy('tacos')" title="ad spend ÷ total sales">TACoS</th>
+          <th class="num" onclick="prodSortBy('cover')" title="stock ÷ daily velocity">Days cover</th>
+        </tr></thead>
+        <tbody id="prodBody"></tbody>
+      </table></div>
+      <div class="tfoot">
+        <span class="pager" id="prodCount"></span>
+        <span class="pager">
+          <button id="prodPrev" onclick="prodPage--;renderProducts()">‹</button>
+          <button id="prodNext" onclick="prodPage++;renderProducts()">›</button>
+        </span>
+      </div>
+      <p class="src">source: SP-API Sales &amp; Traffic by ASIN (lags ~2 days) + FBA snapshot · synced <span class="syncT"></span></p>
+    </div>
+  </section>
+
+  <!-- ADVERTISING TAB -->
+  <section class="tab" id="tab-ads">
+    <div class="panel">
+      <h2>Advertising — last 14 final days</h2>
+      <div class="kgrid" id="adKpis"></div>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Campaign</th><th>Type</th><th class="num">Spend</th><th class="num">Clicks</th><th class="num">Orders</th><th class="num" title="ad orders ÷ ad clicks — separate from overall CVR">Ad CVR</th><th class="num" title="ad spend ÷ ad sales">ACoS</th><th>Flag</th></tr></thead>
+        <tbody id="campBody"></tbody>
+      </table></div>
+      <p class="src">source: Amazon Ads API — SP + SB + SD summed per day · Ad CVR labeled separately from overall conversion · synced <span class="syncT"></span></p>
+    </div>
+  </section>
+
+  <!-- SEARCH DEMAND TAB -->
+  <section class="tab" id="tab-search">
+    <div class="panel">
+      <div class="t-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2>Search demand <span class="sub">(SQP · weeks run Sunday–Saturday)</span></h2>
+        <span class="wsel" id="wsel"></span>
+      </div>
+      <div class="kgrid" id="sqpKpis"></div>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Query</th><th>Class</th><th class="num">Impressions</th><th class="num">Clicks</th><th class="num" title="clicks ÷ impressions">CTR</th><th class="num">vs prior window</th></tr></thead>
+        <tbody id="sqpBody"></tbody>
+      </table></div>
+      <p class="src">branded = contains the brand (space/hyphen ok) or a word ≥80% similar, same first letter, 4+ letters; "summer" is on the never-counts list · source: SQP weekly report · synced <span class="syncT"></span></p>
+    </div>
+  </section>
+
+  <!-- INVENTORY TAB -->
+  <section class="tab" id="tab-inventory">
+    <div class="panel">
+      <h2>Inventory — FBA daily snapshot</h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Product</th><th class="num">Units on hand</th><th class="num">Daily velocity</th><th class="num" title="stock ÷ daily velocity">Days of cover</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table></div>
+      <p class="src">source: FBA inventory report, daily snapshot · synced <span class="syncT"></span></p>
+    </div>
+  </section>
+
+  <!-- FINANCE TAB -->
+  <section class="tab" id="tab-finance">
+    <div class="panel">
+      <h2>Finance — settlement statements <span class="sub">(post every ~2 weeks)</span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Settlement period</th><th class="num">Gross sales</th><th class="num">Refunds</th><th class="num">Fees</th><th class="num">Promos</th><th class="num">Ad spend</th><th class="num">Payout</th><th>Status</th></tr></thead>
+        <tbody id="finBody"></tbody>
+      </table></div>
+      <p class="src" id="finNote"></p>
+    </div>
+  </section>
+
+  <!-- AGENTS TAB -->
+  <section class="tab" id="tab-agents">
+    <div class="agents" id="agentGrid"></div>
+    <p class="src" style="margin-top:14px">status vocabulary: Active = daily job on time · Completed = weekly/monthly job already ran this cycle · Overdue = missed its scheduled date · Not set up</p>
+  </section>
 </main>
 <footer>Demo dashboard built by Ronric Manguiat — simulated data, real rules · <a href="https://portfolio-website-five-delta-67.vercel.app/#contact">Get yours →</a></footer>
 <span class="demo-badge">live demo — simulated data</span>
@@ -256,6 +391,164 @@ $("recs").innerHTML=RECS.map(([s,t,d])=>
 
 function renderAll(){renderRanges();renderToday();renderKPIs()}
 renderAll();
+
+/* ================= TABS ================= */
+const TABS=[["overview","Overview"],["products","Products"],["ads","Advertising"],["search","Search demand"],["inventory","Inventory"],["finance","Finance"],["agents","Agents"]];
+let tab="overview";
+function renderTabs(){$("tabs").innerHTML=TABS.map(([id,l])=>
+ `<button class="${tab===id?'active':''}" onclick="setTab('${id}')">${l}</button>`).join("")}
+function setTab(id){tab=id;renderTabs();
+ document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("active",s.id==="tab-"+id))}
+renderTabs();
+document.querySelectorAll(".syncT").forEach(e=>e.textContent=new Date().toLocaleString());
+
+/* ============ PRODUCTS: per-ASIN table ============ */
+const r2=rng(77);
+const PRODUCTS=[
+ ["Trail Runner Pro","B0TRLRN001",0.26,42,6],["Summit Backpack 30L","B0SMTBP002",0.2,11,4],
+ ["Thermal Flask 1L","B0THRFL003",0.18,120,9],["Merino Base Layer","B0MRNBL004",0.12,7,5],
+ ["Camp Lantern Mini","B0CMPLT005",0.09,64,3],["Alpine Jacket","B0ALPJK006",0.15,18,2],
+].map(([name,asin,share,stock,vel])=>{
+ const range30=data.slice(FINAL_END-29,FINAL_END+1);
+ const sales=+(sum(range30,"sales")*share*(0.9+r2()*0.2)).toFixed(2);
+ const units=Math.round(sales/ (18+r2()*14));
+ const sessions=Math.round(units*(7+r2()*9));
+ const adSpend=+(sum(range30,"adSpend")*share*(0.8+r2()*0.4)).toFixed(2);
+ return {name,asin,sales,units,sessions,adSpend,stock,vel,
+  cvr:sessions?units/sessions:0, tacos:adSpend/sales*100, cover:stock/vel};
+});
+let prodSort="sales",prodDir=-1,prodPage=1;const PER=5;
+function prodSortBy(k){if(prodSort===k)prodDir*=-1;else{prodSort=k;prodDir=-1}renderProducts()}
+function renderProducts(){
+ const q=($("prodSearch").value||"").toLowerCase();
+ let rows=PRODUCTS.filter(p=>p.name.toLowerCase().includes(q)||p.asin.toLowerCase().includes(q));
+ rows.sort((a,b)=>(a[prodSort]>b[prodSort]?1:-1)*prodDir*(prodSort==="name"?-1:1));
+ const total=rows.length, pages=Math.max(1,Math.ceil(total/PER));
+ prodPage=Math.min(Math.max(1,prodPage),pages);
+ const page=rows.slice((prodPage-1)*PER,prodPage*PER);
+ $("prodBody").innerHTML=page.length?page.map(p=>`<tr>
+  <td><b>${p.name}</b><br><span class="sub">${p.asin}</span></td>
+  <td class="num">${fmt$(p.sales)}</td>
+  <td class="num">${p.units}</td>
+  <td class="num">${p.sessions}</td>
+  <td class="num">${p.sessions>=50?(p.cvr*100).toFixed(1)+"%":'<span class="sub" title="hidden under 50 sessions">—</span>'}</td>
+  <td class="num">${fmt$(p.adSpend)}</td>
+  <td class="num">${p.tacos.toFixed(0)}%</td>
+  <td class="num"><span class="chip-s ${p.cover<5?'c-bad':p.cover<10?'c-warn':'c-ok'}">${p.cover.toFixed(0)}d</span></td>
+ </tr>`).join(""):`<tr><td colspan="8" class="empty">No products match "${q}" — search covers all rows, so this query simply has no hits.</td></tr>`;
+ $("prodCount").textContent=total?`${(prodPage-1)*PER+1}–${Math.min(prodPage*PER,total)} of ${total}`:"0 of 0";
+ $("prodPrev").disabled=prodPage<=1;$("prodNext").disabled=prodPage>=pages}
+renderProducts();
+
+/* ============ ADVERTISING ============ */
+const last14=data.slice(FINAL_END-13,FINAL_END+1);
+const aSp=sum(last14,"adSpend"),aSa=sum(last14,"adSales"),aCl=sum(last14,"adClicks"),aOr=sum(last14,"adOrders");
+$("adKpis").innerHTML=[
+ ["Ad spend","SP+SB+SD summed per day",fmt$(aSp)],
+ ["Ad sales","Sales attributed to ads",fmt$(aSa)],
+ ["ROAS","ad sales ÷ ad spend",(aSa/aSp).toFixed(2)],
+ ["ACoS","ad spend ÷ ad sales",(aSp/aSa*100).toFixed(0)+"%"],
+ ["Ad CVR","ad orders ÷ ad clicks (NOT overall conversion)",(aOr/aCl*100).toFixed(1)+"%"],
+].map(([l,t,v])=>`<div class="kcell"><div class="l" title="${t}">${l}</div><div class="v">${v}</div></div>`).join("");
+const CAMPS=[
+ ["Trail Runner — Exact","SP",312,410,36,"ok"],["Brand Defense","SB",178,260,22,"ok"],
+ ["Discovery — Broad","SP",241,520,19,"warn:high ACoS — trim broad terms"],
+ ["Retargeting Display","SD",96,180,11,"ok"],["Flask Category","SP",84,96,2,"bad:$31 on zero-order terms"],
+];
+$("campBody").innerHTML=CAMPS.map(([n,t,sp,cl,or,flag])=>{
+ const acos=sp/(or*24)*100, [cls,msg]=flag.split(":");
+ return `<tr><td><b>${n}</b></td><td>${t}</td>
+  <td class="num">${fmt$(sp)}</td><td class="num">${cl}</td><td class="num">${or}</td>
+  <td class="num">${(or/cl*100).toFixed(1)}%</td><td class="num">${acos.toFixed(0)}%</td>
+  <td>${cls==="ok"?'<span class="chip-s c-ok">healthy</span>':cls==="warn"?`<span class="chip-s c-warn">${msg}</span>`:`<span class="chip-s c-bad">${msg}</span>`}</td></tr>`}).join("");
+
+/* ============ SEARCH DEMAND (SQP + branded rule) ============ */
+const BRAND="summit", NEVER=["summer"];
+function sim(a,b){const m=a.length,n=b.length,D=[...Array(m+1)].map((_,i)=>[i,...Array(n)]);
+ for(let j=0;j<=n;j++)D[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+  D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return 1-D[m][n]/Math.max(m,n)}
+function brandClass(q){const words=q.toLowerCase().split(/[\s-]+/);
+ if(q.toLowerCase().replace(/-/g," ").includes(BRAND))return "branded";
+ for(const w of words){if(NEVER.includes(w))continue;
+  if(w.length>=4&&w[0]===BRAND[0]&&sim(w,BRAND)>=0.8)return "misspelling"}
+ return "non-branded"}
+const QUERIES=[
+ ["summit trail backpack",8400],["summit-trail flask",3100],["sumit trail jacket",900],
+ ["summmit backpack",640],["summer hiking pack",5200],["hiking backpack 30l",19400],
+ ["insulated water bottle 1l",15800],["trail running shoes men",24100],
+ ["merino base layer",9900],["camping lantern rechargeable",7300],
+];
+let win=4;
+function renderSQP(){
+ $("wsel").innerHTML=[1,4,8].map(n=>`<button class="${win===n?'active':''}" onclick="win=${n};renderSQP()">${n}w</button>`).join("");
+ const rq=rng(500+win);
+ const rows=QUERIES.map(([q,base])=>{
+  const imp=Math.round(base*win*(0.85+rq()*0.3));
+  const ctrP=brandClass(q)==="non-branded"?0.02+rq()*0.02:0.06+rq()*0.05;
+  const clicks=Math.round(imp*ctrP);
+  const trend=(rq()-0.42)*30;
+  return {q,cls:brandClass(q),imp,clicks,ctr:clicks/imp,trend}});
+ const br=rows.filter(x=>x.cls!=="non-branded");
+ const bImp=br.reduce((s,x)=>s+x.imp,0), bClk=br.reduce((s,x)=>s+x.clicks,0);
+ $("sqpKpis").innerHTML=[
+  ["Branded impressions","queries containing (or misspelling) the brand",bImp.toLocaleString()],
+  ["Branded click-through","branded clicks ÷ branded impressions",(bClk/bImp*100).toFixed(1)+"%"],
+  ["Branded share of clicks","branded clicks ÷ all clicks",(bClk/rows.reduce((s,x)=>s+x.clicks,0)*100).toFixed(0)+"%"],
+  ["Window","compared with the same number of weeks before",win+"w vs prior "+win+"w"],
+ ].map(([l,t,v])=>`<div class="kcell"><div class="l" title="${t}">${l}</div><div class="v" style="font-size:17px">${v}</div></div>`).join("");
+ $("sqpBody").innerHTML=rows.sort((a,b)=>b.imp-a.imp).map(x=>`<tr>
+  <td>${x.q}</td>
+  <td>${x.cls==="branded"?'<span class="chip-s c-info">branded</span>':x.cls==="misspelling"?'<span class="chip-s c-warn">≈ brand (misspelling)</span>':'<span class="chip-s c-mut">non-branded</span>'}</td>
+  <td class="num">${x.imp.toLocaleString()}</td><td class="num">${x.clicks.toLocaleString()}</td>
+  <td class="num">${(x.ctr*100).toFixed(1)}%</td>
+  <td class="num ${x.trend>=0?'up':'down'}">${x.trend>=0?"▲":"▼"} ${Math.abs(x.trend).toFixed(0)}%</td></tr>`).join("")}
+renderSQP();
+
+/* ============ INVENTORY ============ */
+$("invBody").innerHTML=PRODUCTS.map(p=>{
+ const st=p.cover<5?["c-bad","critical — stockout imminent","Rush-ship "+Math.ceil(p.vel*21)+" units"]:
+  p.cover<10?["c-warn","low — below 10d cover","Create PO for "+Math.ceil(p.vel*28)+" units"]:
+  ["c-ok","healthy","No action needed"];
+ return `<tr><td><b>${p.name}</b><br><span class="sub">${p.asin}</span></td>
+  <td class="num">${p.stock}</td><td class="num">${p.vel}/day</td>
+  <td class="num">${p.cover.toFixed(0)}d</td>
+  <td><span class="chip-s ${st[0]}">${st[1]}</span></td><td class="sub">${st[2]}</td></tr>`}).join("");
+
+/* ============ FINANCE: settlements every ~2 weeks ============ */
+const rf=rng(999);let finRows="";let open=null;
+for(let i=3;i>=0;i--){
+ const end=new Date(now);end.setDate(now.getDate()-i*14-4);
+ const start=new Date(end);start.setDate(end.getDate()-13);
+ const gross=+(4200*(0.85+rf()*0.4)).toFixed(0);
+ const refunds=+(gross*(0.03+rf()*0.03)).toFixed(0);
+ const fees=+(gross*0.26).toFixed(0), promos=+(gross*0.02).toFixed(0), ads=+(gross*0.16).toFixed(0);
+ const payout=gross-refunds-fees-promos-ads;
+ const posted=i>0;
+ if(!posted)open={end,payout};
+ finRows+=`<tr><td>${start.toLocaleDateString(undefined,{month:"short",day:"numeric"})} – ${end.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td>
+  <td class="num">${fmt$(gross)}</td><td class="num">−${fmt$(refunds)}</td><td class="num">−${fmt$(fees)}</td>
+  <td class="num">−${fmt$(promos)}</td><td class="num">−${fmt$(ads)}</td>
+  <td class="num"><b>${fmt$(payout)}</b></td>
+  <td>${posted?'<span class="chip-s c-ok">paid</span>':'<span class="chip-s c-info">open — settles soon</span>'}</td></tr>`}
+$("finBody").innerHTML=finRows;
+$("finNote").textContent="source: settlement statements (post every ~2 weeks) · open period estimated from orders to date · synced "+new Date().toLocaleString();
+
+/* ============ AGENTS ============ */
+const AGENTS=[
+ ["Daily sales pull","Pulls Sales & Traffic + inventory each morning","Clean daily datasets in this dashboard","Numbers without logging into Seller Central","daily","Active","c-ok"],
+ ["Re-pull window","Re-pulls the last 14 days nightly","Late Amazon corrections replace early numbers","The last 2 days stop lying to you","nightly","Active","c-ok"],
+ ["Stockout watcher","Checks days-of-cover against velocity","Reorder alerts before stockouts","Out-of-stock is the most expensive bug","daily","Active","c-ok"],
+ ["Weekly brand report","Assembles the weekly story with WoW deltas","A written report in your inbox each Monday","No analyst hours spent on spreadsheets","weekly","Completed","c-info"],
+ ["SQP sync","Imports Search Query Performance Sundays","Branded vs non-branded demand trends","See demand before it hits sales","weekly","Overdue","c-bad"],
+ ["Settlement importer","Parses settlement statements as they post","True payout, fees and refunds per period","Profit you can trust, not estimate","~2 weeks","Completed","c-info"],
+ ["Account health check","Reads the seller performance report","Alerts on policy or performance flags","Catch risks before Amazon acts","daily","Not set up","c-mut"],
+];
+$("agentGrid").innerHTML=AGENTS.map(([n,does,get,why,cad,st,cls])=>`
+ <div class="agent"><div class="row"><h3>${n}</h3><span class="chip-s ${cls}">${st}</span></div>
+  <p class="meta"><b>What it does:</b> ${does}<br><b>What you get:</b> ${get}<br>
+  <b>Why it matters:</b> ${why}<br><b>Runs:</b> ${cad}</p></div>`).join("");
 </script>
 </body>
 </html>
