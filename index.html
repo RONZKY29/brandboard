@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brandboard — Amazon brand analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg0:#070f2e;--bg1:#1b1b7a;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ink:#f2f3ff;--muted:#a9abd6;--lime:#d6ff3f;--blue:#2447ff;--blue-soft:#6e86ff;--good:#4ade80;--warn:#ffb03f;--bad:#ff5f6e;--crit:#ff5f6e;--high:#ffb03f;--med:#6e86ff;--low:#a9abd6;}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg0) 0%,#141566 45%,#2a2aa0 100%);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px}
+h1,h2,h3,.sg{font-family:'Space Grotesk',sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+button{font-family:'Space Grotesk',sans-serif;cursor:pointer}
+header{position:sticky;top:0;z-index:50;background:rgba(7,15,46,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;color:#fff}
+.logo span{color:var(--lime)}
+.updated{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted)}
+main{max-width:1200px;margin:0 auto;padding:26px 24px 90px;position:relative}
+.sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+/* marketplace chips */
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.mchip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 18px;font-size:13.5px;font-weight:600;font-family:'Space Grotesk',sans-serif;border:1px solid var(--line);background:var(--glass);color:var(--muted);text-decoration:none}
+.mchip.live{border-color:rgba(74,222,128,.45);color:#d9ffe6;background:rgba(74,222,128,.1)}
+.mchip.live .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+.mchip .explore{font-size:10.5px;font-family:'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+/* header row */
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em}
+h1 em{color:var(--lime);font-style:normal}
+.ranges{display:flex;gap:8px}
+.ranges button{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:8px 16px;font-size:13px;color:var(--muted)}
+.ranges button.active{background:#fff;color:#0b0d12;border-color:#fff}
+/* today strip */
+.today{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0;backdrop-filter:blur(8px)}
+.today .t-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.today h2{font-size:17px}
+.badge-nf{font-family:'JetBrains Mono',monospace;font-size:10.5px;background:rgba(255,176,63,.15);color:var(--warn);border:1px solid rgba(255,176,63,.35);border-radius:999px;padding:3px 10px}
+.t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.t-kpi .l{font-size:11.5px;color:var(--muted);margin-bottom:3px;border-bottom:1px dotted rgba(169,171,214,.4);display:inline-block;cursor:help}
+.t-kpi .v{font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:600}
+.t-kpi .d{font-family:'JetBrains Mono',monospace;font-size:11px}
+.up{color:var(--good)}.down{color:var(--bad)}.flat{color:var(--muted)}
+.t-bars{display:flex;align-items:flex-end;gap:6px;height:46px;margin-top:6px}
+.t-bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.t-bars i{width:100%;background:linear-gradient(180deg,var(--lime),#8fb32a);border-radius:3px 3px 0 0;min-height:3px}
+.t-bars .b.nf i{background:repeating-linear-gradient(45deg,rgba(255,176,63,.8) 0 4px,rgba(255,176,63,.35) 4px 8px)}
+.t-bars .d{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+/* summary line */
+.sumline{background:rgba(214,255,63,.07);border:1px solid rgba(214,255,63,.3);border-radius:14px;padding:12px 18px;font-size:14px;margin:0 0 20px;color:#eef5d0}
+.sumline b{color:var(--lime)}
+/* goal + kpis */
+.cols{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.goal{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px}
+.goal h2{font-size:15px;margin-bottom:12px}
+.goal .big{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600}
+.goal .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 8px}
+.goal .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--lime))}
+.goal .pace{font-size:12.5px;color:var(--muted)}
+.goal .pace b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;transition:transform .2s,background .2s}
+.kpi:hover{transform:translateY(-3px);background:var(--glass2)}
+.kpi .l{font-size:11.5px;color:var(--muted);border-bottom:1px dotted rgba(169,171,214,.4);display:inline-block;cursor:help;margin-bottom:5px}
+.kpi .v{font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:600}
+.kpi .d{font-family:'JetBrains Mono',monospace;font-size:11px;margin-top:2px}
+.kpi canvas{width:100%;height:26px;margin-top:8px}
+.kpi .na{font-size:11px;color:var(--muted);font-style:italic}
+/* recommendations */
+.recs{margin-top:26px;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:22px}
+.recs h2{font-size:17px;margin-bottom:14px}
+.rec{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.rec:last-child{border-bottom:none}
+.sev{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:3px 10px;flex-shrink:0;margin-top:2px}
+.sev.critical{background:rgba(255,95,110,.16);color:var(--crit);border:1px solid rgba(255,95,110,.4)}
+.sev.high{background:rgba(255,176,63,.14);color:var(--high);border:1px solid rgba(255,176,63,.4)}
+.sev.medium{background:rgba(110,134,255,.15);color:var(--med);border:1px solid rgba(110,134,255,.4)}
+.sev.low{background:rgba(169,171,214,.12);color:var(--low);border:1px solid rgba(169,171,214,.35)}
+.rec .tx{font-size:14px}
+.rec .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.src{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:28px;text-align:center;font-size:14px;color:var(--muted)}
+footer a{color:var(--lime);font-weight:700;text-decoration:none}
+.demo-badge{position:fixed;bottom:18px;left:18px;background:rgba(7,15,46,.85);border:1px solid var(--line);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 14px;border-radius:999px;z-index:80}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <span class="logo">▦ Brand<span>board</span> <span class="sub" style="margin-left:8px">Summit Trail Co. · Amazon US</span></span>
+  <span class="updated" id="updated"></span>
+</div></header>
+<main>
+  <!-- 1. marketplace chips -->
+  <div class="chips">
+    <a class="mchip live" href="#"><span class="dot"></span> Amazon · live</a>
+    <a class="mchip" href="#">Walmart <span class="explore">Explore</span></a>
+    <a class="mchip" href="#">TikTok Shop <span class="explore">Explore</span></a>
+    <a class="mchip" href="#">Shopify <span class="explore">Explore</span></a>
+  </div>
+
+  <!-- 2. header -->
+  <div class="hrow">
+    <h1>Every channel. <em>One clear view.</em></h1>
+    <div class="ranges" id="ranges"></div>
+  </div>
+  <p class="sub">Sales &amp; Traffic by day (SP-API) · Ads: SP+SB+SD summed daily · last 2 days preliminary from the Sales API</p>
+
+  <!-- 3. today strip -->
+  <div class="today">
+    <div class="t-head">
+      <h2 id="todayTitle"></h2>
+      <span class="badge-nf">last 2 days not final — report overwrites in ~2 days</span>
+    </div>
+    <div class="t-grid" id="todayGrid"></div>
+    <div class="t-bars" id="todayBars"></div>
+  </div>
+
+  <!-- 4. one-line summary -->
+  <div class="sumline" id="sumline"></div>
+
+  <!-- 5. goal + kpis -->
+  <div class="cols">
+    <div class="goal">
+      <h2>December goal</h2>
+      <div class="big" id="goalNow"></div>
+      <div class="bar"><i id="goalBar"></i></div>
+      <p class="pace" id="goalPace"></p>
+      <p class="src">source: SP-API sales, final days only</p>
+    </div>
+    <div>
+      <div class="kpis" id="kpis"></div>
+      <p class="src">period vs the same-length prior period · hover any label for its formula</p>
+    </div>
+  </div>
+
+  <!-- 6. recommendations -->
+  <div class="recs">
+    <h2>Recommendations</h2>
+    <div id="recs"></div>
+    <p class="src">sorted by severity · critical = losing sales now · source: inventory snapshot, ads API, listing status</p>
+  </div>
+</main>
+<footer>Demo dashboard built by Ronric Manguiat — simulated data, real rules · <a href="https://portfolio-website-five-delta-67.vercel.app/#contact">Get yours →</a></footer>
+<span class="demo-badge">live demo — simulated data</span>
+<script>
+/* ---------- simulated daily data (seeded, deterministic) ---------- */
+function rng(seed){return function(){seed=(seed*9301+49297)%233280;return seed/233280}}
+const r=rng(20261222);
+const DAYS=45, data=[];
+const now=new Date();
+for(let i=DAYS-1;i>=0;i--){
+ const d=new Date(now);d.setDate(now.getDate()-i);
+ const dow=d.getDay(), wk=(dow===0||dow===6)?1.25:1;
+ const sales=+(320*wk*(0.75+r()*0.6)).toFixed(2);
+ const units=Math.max(1,Math.round(sales/24));
+ const sessions=Math.round(units*(9+r()*7));
+ const adSpend=+(55*(0.7+r()*0.7)).toFixed(2);
+ const adClicks=Math.round(adSpend/(0.9+r()*0.5));
+ const adOrders=Math.round(adClicks*(0.08+r()*0.07));
+ const adSales=+(adOrders*24*(0.9+r()*0.3)).toFixed(2);
+ data.push({d,sales,units,sessions,adSpend,adClicks,adOrders,adSales});
+}
+/* freshness: last 2 calendar days are preliminary; latest FINAL day = index DAYS-3 */
+const FINAL_END=DAYS-3;
+const latest=data[FINAL_END];
+
+const $=id=>document.getElementById(id);
+const fmt$=n=>"$"+n.toLocaleString(undefined,{maximumFractionDigits:0});
+const fmtD=d=>d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const pct=(a,b)=>b?((a-b)/b*100):0;
+function delta(a,b,invert){const p=pct(a,b);const cls=Math.abs(p)<0.5?"flat":(p>0)!==!!invert?"up":"down";
+ return `<span class="d ${cls}">${p>=0?"▲":"▼"} ${Math.abs(p).toFixed(1)}% ${invert?"":""}</span>`}
+function sum(arr,k){return arr.reduce((s,x)=>s+x[k],0)}
+
+$("updated").textContent="last updated "+new Date().toLocaleString();
+
+/* ---------- ranges ---------- */
+let range=7;
+function renderRanges(){$("ranges").innerHTML=[7,14,30].map(n=>
+ `<button class="${range===n?'active':''}" onclick="range=${n};renderAll()">${n}d</button>`).join("")}
+
+/* ---------- today strip: latest FINAL day vs same weekday last week ---------- */
+function renderToday(){
+ const prior=data[FINAL_END-7];
+ $("todayTitle").textContent=`Latest complete day — ${fmtD(latest.d)} (vs ${fmtD(prior.d)})`;
+ const week=data.slice(FINAL_END-6,FINAL_END+1);
+ const cvrOk=latest.sessions>=50;
+ const kpis=[
+  ["Sales","Ordered product sales, SP-API Sales & Traffic",fmt$(latest.sales),delta(latest.sales,prior.sales)],
+  ["Units","Units ordered",latest.units,delta(latest.units,prior.units)],
+  ["Sessions","Unique visits (lags ~2 days)",latest.sessions,delta(latest.sessions,prior.sessions)],
+  ["Conversion","units ÷ sessions — hidden under 50 sessions",cvrOk?(latest.units/latest.sessions*100).toFixed(1)+"%":"—",cvrOk?delta(latest.units/latest.sessions,prior.units/prior.sessions):'<span class="d flat">low sessions</span>'],
+  ["7-day sales","Trailing week incl. latest day",fmt$(sum(week,"sales")),delta(sum(week,"sales"),sum(data.slice(FINAL_END-13,FINAL_END-6),"sales"))],
+ ];
+ $("todayGrid").innerHTML=kpis.map(([l,tip,v,d])=>
+  `<div class="t-kpi"><div class="l" title="${tip}">${l}</div><div class="v">${v}</div>${d}</div>`).join("");
+ const last9=data.slice(DAYS-9);
+ const mx=Math.max(...last9.map(x=>x.sales));
+ $("todayBars").innerHTML=last9.map((x,i)=>{
+  const nf=i>=last9.length-2;
+  return `<div class="b ${nf?'nf':''}" title="${fmtD(x.d)}: ${fmt$(x.sales)}${nf?' (not final)':''}">
+   <i style="height:${Math.max(4,x.sales/mx*40)}px"></i><span class="d">${x.d.getDate()}</span></div>`}).join("")}
+
+/* ---------- KPI tiles over selected range ---------- */
+function spark(c,vals,color){const ctx=c.getContext("2d");const w=c.width=c.offsetWidth*2,h=c.height=52;
+ const mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;
+ ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
+ vals.forEach((v,i)=>{const x=i/(vals.length-1)*w,y=h-5-((v-mn)/rg)*(h-10);
+  i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+function renderKPIs(){
+ const cur=data.slice(FINAL_END-range+1,FINAL_END+1);
+ const prev=data.slice(FINAL_END-range*2+1,FINAL_END-range+1);
+ const S=k=>sum(cur,k),P=k=>sum(prev,k);
+ const weeklySales=[];for(let i=0;i<4;i++){const w=data.slice(FINAL_END-((i+1)*7)+1,FINAL_END-(i*7)+1);weeklySales.unshift(sum(w,"sales"))}
+ const roas=S("adSales")/S("adSpend"), pRoas=P("adSales")/P("adSpend");
+ const acos=S("adSpend")/S("adSales")*100, tacos=S("adSpend")/S("sales")*100;
+ const org=(1-S("adSales")/S("sales"))*100;
+ const profit=S("sales")*0.62-S("adSpend"); // gross-fees-refunds sim, COGS missing
+ const tiles=[
+  ["Total sales","Ordered product sales over the range",fmt$(S("sales")),delta(S("sales"),P("sales")),cur.map(x=>x.sales),"#d6ff3f"],
+  ["Ad spend","SP + SB + SD summed per day",fmt$(S("adSpend")),delta(S("adSpend"),P("adSpend"),true),cur.map(x=>x.adSpend),"#ffb03f"],
+  ["ROAS","ad sales ÷ ad spend",roas.toFixed(2),delta(roas,pRoas),cur.map(x=>x.adSales/x.adSpend),"#6e86ff"],
+  ["ACoS / TACoS","ad spend ÷ ad sales · ad spend ÷ total sales",acos.toFixed(0)+"% / "+tacos.toFixed(0)+"%",delta(P("adSpend")/P("adSales"),S("adSpend")/S("adSales")),cur.map(x=>x.adSpend/x.adSales*100),"#ff5f6e"],
+  ["Organic share","1 − ad sales ÷ total sales",org.toFixed(0)+"%",delta(org,(1-P("adSales")/P("sales"))*100),cur.map(x=>(1-x.adSales/x.sales)*100),"#4ade80"],
+  ["Profit (before COGS)","gross − fees − refunds − ad spend; COGS not provided",fmt$(profit),delta(profit,P("sales")*0.62-P("adSpend")),weeklySales,"#d6ff3f"],
+ ];
+ $("kpis").innerHTML=tiles.map(([l,tip,v,d,vals,col],i)=>
+  `<div class="kpi"><div class="l" title="${tip}">${l}</div><div class="v">${v}</div>${d}<canvas id="kc${i}"></canvas></div>`).join("");
+ tiles.forEach((t,i)=>spark($("kc"+i),t[4],t[5]));
+ /* summary line */
+ const salesP=pct(S("sales"),P("sales")).toFixed(1);
+ $("sumline").innerHTML=`<b>Biggest gain:</b> sales ${salesP>=0?"up":"down"} ${Math.abs(salesP)}% vs the prior ${range} days on ${roas.toFixed(1)}× ROAS. <b>Watch:</b> Merino Base Layer at 4 days of cover, and TACoS at ${tacos.toFixed(0)}%.`;
+ /* goal */
+ const mStart=new Date(now.getFullYear(),now.getMonth(),1);
+ const mDays=data.filter(x=>x.d>=mStart&&data.indexOf(x)<=FINAL_END);
+ const mtd=sum(mDays,"sales"), GOAL=12000;
+ const daysIn=mDays.length, daysTotal=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+ const fc=mtd/daysIn*daysTotal;
+ $("goalNow").textContent=fmt$(mtd)+" / "+fmt$(GOAL);
+ $("goalBar").style.width=Math.min(100,mtd/GOAL*100)+"%";
+ $("goalPace").innerHTML=`Forecast pace: <b>${fmt$(fc)}</b> (${(fc/GOAL*100).toFixed(0)}% of goal) · ${daysIn} final days in`;
+}
+
+/* ---------- recommendations ---------- */
+const RECS=[
+ ["critical","Merino Base Layer: 4 days of cover at current velocity","Send 40 units now or pause its ad group — stockout forecast Friday."],
+ ["high","Search term &quot;hiking flask&quot; spent $31 with 0 orders in 14 days","Add as negative exact on the Discovery campaign."],
+ ["high","Trail Runner Pro lost the featured offer twice this week","Reprice check: competitor undercutting by $1.20."],
+ ["medium","Summit Backpack images score below category average","A+ refresh queued — approve the creative request."],
+ ["low","Branded search impressions up 18% this month","Halo from the influencer post; no action needed."]];
+$("recs").innerHTML=RECS.map(([s,t,d])=>
+ `<div class="rec"><span class="sev ${s}">${s}</span><div class="tx">${t}<small>${d}</small></div></div>`).join("");
+
+function renderAll(){renderRanges();renderToday();renderKPIs()}
+renderAll();
+</script>
+</body>
+</html>
