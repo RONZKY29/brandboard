@@ -243,6 +243,13 @@ body.role-client .staff-only, body.role-manager .owner-only{display:none !import
     <div id="checks"></div>
   </div>
 
+  <!-- pipeline execution history (central hub) -->
+  <div class="recs staff-only">
+    <h2>Pipeline execution history <span class="sub">(central hub · real scheduled runs, not simulated)</span></h2>
+    <div id="pipeRuns"><div class="check"><span>contacting the hub…</span></div></div>
+    <p class="src" id="pipeNote"></p>
+  </div>
+
   <!-- 9. agents summary (staff) -->
   <div class="recs staff-only">
     <h2>Agents at a glance</h2>
@@ -458,15 +465,22 @@ function renderKPIs(){
  const mDays=data.filter(x=>x.d>=mStart&&data.indexOf(x)<=FINAL_END);
  const mtd=sum(mDays,"sales"), GOAL=190000;
  const daysIn=mDays.length, daysTotal=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
- const fc=mtd/daysIn*daysTotal;
- $("goalNow").textContent=fmt$(mtd)+" / "+fmt$(GOAL);
- $("goalBar").style.width=Math.min(100,mtd/GOAL*100)+"%";
- $("goalPace").innerHTML=`Forecast pace: <b>${fmt$(fc)}</b> (${(fc/GOAL*100).toFixed(0)}% of goal) · ${daysIn} final days in`;
+ if(!daysIn){
+  $("goalNow").textContent="$0 / "+fmt$(GOAL);
+  $("goalBar").style.width="0%";
+  $("goalPace").innerHTML=`Month just started — the first <b>final</b> day lands in ~2 days (recent days are preliminary).`;
+ }else{
+  const fc=mtd/daysIn*daysTotal;
+  $("goalNow").textContent=fmt$(mtd)+" / "+fmt$(GOAL);
+  $("goalBar").style.width=Math.min(100,mtd/GOAL*100)+"%";
+  $("goalPace").innerHTML=`Forecast pace: <b>${fmt$(fc)}</b> (${(fc/GOAL*100).toFixed(0)}% of goal) · ${daysIn} final days in`;
+ }
 }
 
 /* ---------- recommendations ---------- */
+const PEAK=["the New Year surge","the Valentine's lift","the spring reset","the spring reset","the summer season","Prime Day","Prime Day","back-to-school","the holiday ramp","the holiday ramp","Black Friday","the holiday peak"][new Date().getMonth()];
 const RECS=[
- ["critical","Heel Wedges: 2 weeks of cover before Black Friday demand","Restock now — send 1,240 units or the peak sells out."],
+ ["critical","Heel Wedges: 2 weeks of cover before "+PEAK,"Restock now — send 1,240 units or the peak sells out."],
  ["high","Raise bids on converting search terms","12 terms convert above 18% but sit below top-of-search; +20% bid captures them."],
  ["high","Search term &quot;toe spacers yoga&quot; spent $180 with 0 orders","Add as negative exact on the Discovery campaign."],
  ["medium","Fix main images on 3 listings","Below category CTR benchmark — swap to the v3 creative awaiting approval."],
@@ -716,6 +730,19 @@ function exploreChannel(idx){setTab("overview");renderOffer(idx,"(you asked abou
  $("offer").style.outline="2px solid var(--lime,#d6ff3f)";setTimeout(()=>$("offer").style.outline="",1800)}
 
 /* ============ STALE SOURCE RULE (§2): warning instead of old numbers ============ */
+/* ---- central hub: real pipeline run history ---- */
+const HUB="https://portfolio-website-five-delta-67.vercel.app";
+(async()=>{try{
+ const r=await fetch(HUB+"/api/pipeline");const d=await r.json();
+ $("pipeRuns").innerHTML=(d.runs&&d.runs.length)?d.runs.slice(0,7).map(p=>{
+  const st=p.stats||{},ch=p.checks||[];
+  return `<div class="check"><span><b>${p.kind}</b> · ${st.date||""} — ${fmt$(st.sales||0)} · ${st.units||0}u <span class="sub">${st.tookMs||0}ms</span></span>
+   <span>${ch.map(c=>`<span class="chip-s ${c.status==="pass"?"c-ok":c.status==="warn"?"c-warn":"c-bad"}">${c.status}</span>`).join(" ")}</span></div>`}).join("")
+  :'<div class="check"><span>No runs recorded yet — the hub cron writes one every day at 07:00 UTC.</span></div>';
+ $("pipeNote").textContent=`live from ${HUB}/api/pipeline · storage: ${d.durable?"durable (Postgres)":"ephemeral (no DB configured yet)"}`;
+}catch(e){
+ $("pipeRuns").innerHTML='<div class="check"><span>⚠ hub unreachable from this network — execution history lives on the central API.</span></div>'}})();
+
 const SQP_STALE_DAYS=9, SQP_THRESHOLD=8;
 const savedRole=localStorage.getItem("bb_role");
 if(savedRole&&savedRole!=="owner"){const sel=$("roleSel");if(sel){sel.value=savedRole}setRole(savedRole)}
