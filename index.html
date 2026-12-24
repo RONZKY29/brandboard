@@ -177,9 +177,9 @@ body.role-client .staff-only, body.role-manager .owner-only{display:none !import
   <!-- 1. marketplace chips -->
   <div class="chips">
     <a class="mchip live" href="#"><span class="dot"></span> Amazon · live</a>
-    <a class="mchip" href="#">Walmart <span class="explore">Explore</span></a>
-    <a class="mchip" href="#">TikTok Shop <span class="explore">Explore</span></a>
-    <a class="mchip" href="#">Shopify <span class="explore">Explore</span></a>
+    <a class="mchip" href="#" onclick="exploreChannel(0);return false">Walmart <span class="explore">Explore</span></a>
+    <a class="mchip" href="#" onclick="exploreChannel(1);return false">TikTok Shop <span class="explore">Explore</span></a>
+    <a class="mchip" href="#" onclick="exploreChannel(2);return false">Shopify <span class="explore">Explore</span></a>
   </div>
 
   <!-- 2. header -->
@@ -263,6 +263,7 @@ body.role-client .staff-only, body.role-manager .owner-only{display:none !import
       <div class="t-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
         <h2>Per-product performance <span class="sub">(range: latest 30 final days)</span></h2>
         <input class="search" placeholder="Search all products…" id="prodSearch" oninput="prodPage=1;renderProducts()">
+        <button onclick="exportProducts()" style="border:1px solid var(--line);background:var(--glass,rgba(255,255,255,.04));color:var(--muted);border-radius:999px;padding:9px 16px;font-size:12px;cursor:pointer;font-family:inherit">⬇ Export CSV</button>
       </div>
       <div class="tblwrap"><table id="prodTable">
         <thead><tr>
@@ -382,7 +383,19 @@ function delta(a,b,invert){const p=pct(a,b);const cls=Math.abs(p)<0.5?"flat":(p>
  return `<span class="d ${cls}">${p>=0?"▲":"▼"} ${Math.abs(p).toFixed(1)}% ${invert?"":""}</span>`}
 function sum(arr,k){return arr.reduce((s,x)=>s+x[k],0)}
 
-$("updated").textContent="last updated "+new Date().toLocaleString();
+function stamp(){$("updated").innerHTML=`last updated ${new Date().toLocaleString()} <button onclick="syncNow(this)" style="margin-left:8px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:10.5px;cursor:pointer;font-family:inherit">↻ Sync now</button>`}
+stamp();
+function syncNow(btn){btn.textContent="⟳ pulling…";btn.disabled=true;
+ setTimeout(()=>{
+  /* re-pull: the 2 preliminary days restate, the way SP-API really behaves */
+  for(const i of [DAYS-1,DAYS-2]){const d=data[i];const f=0.96+Math.random()*0.1;
+   d.sales=+(d.sales*f).toFixed(2);d.units=Math.max(1,Math.round(d.sales/19));
+   d.sessions=Math.round(d.units*(9+Math.random()*7));}
+  stamp();renderAll();
+  const v=document.createElement("div");v.className="viewas";v.style.display="block";
+  v.textContent="✓ re-pulled Sales & Traffic — 2 preliminary days restated (this is why recent days are flagged not-final)";
+  document.querySelector("main").prepend(v);setTimeout(()=>v.remove(),4200);
+ },900)}
 
 /* ---------- ranges ---------- */
 let range=7;
@@ -511,6 +524,13 @@ function renderProducts(){
  $("prodCount").textContent=total?`${(prodPage-1)*PER+1}–${Math.min(prodPage*PER,total)} of ${total}`:"0 of 0";
  $("prodPrev").disabled=prodPage<=1;$("prodNext").disabled=prodPage>=pages}
 renderProducts();
+function exportProducts(){
+ const head="product,asin,sales,units,sessions,cvr,ad_spend,tacos_pct,days_cover";
+ const lines=PRODUCTS.map(p=>[JSON.stringify(p.name),p.asin,p.sales.toFixed(2),p.units,p.sessions,
+  p.sessions>=50?(p.cvr*100).toFixed(1)+"%":"",p.adSpend.toFixed(2),p.tacos.toFixed(1),p.cover.toFixed(1)].join(","));
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([[head,...lines].join("\n")],{type:"text/csv"}));
+ a.download="walkwell-products-"+new Date().toISOString().slice(0,10)+".csv";a.click()}
 
 /* ============ ADVERTISING ============ */
 const last14=data.slice(FINAL_END-13,FINAL_END+1);
@@ -627,7 +647,7 @@ function renderAgents(){
 renderAgents();
 
 /* ============ ROLES & VISIBILITY (§6) ============ */
-function setRole(r){role=r;
+function setRole(r){role=r;localStorage.setItem("bb_role",r);
  document.body.className=r==="owner"?"":"role-"+r;
  const v=$("viewas");
  if(r==="owner"){v.style.display="none"}
@@ -686,13 +706,19 @@ const OFFERS=[
  ["TikTok Shop","TikTok Shop is where discovery happens","Creators demo the product, the shop closes the sale. We wire affiliate samples, GMV tracking and inventory holds.","A wellness brand's first creator wave: 2,100 units in 3 weeks, 38% new-to-brand."],
  ["Shopify","Own the customer on your own store","Marketplace sales rent the customer; DTC owns them. We sync catalog, reviews and email flows from day one.","Moving 20% of sales DTC lifted blended margin 6 points for a comparable brand."]];
 const dayIdx=Math.floor(Date.now()/86400000)%OFFERS.length;
-const off=OFFERS[dayIdx];
-$("offer").innerHTML=`<div><h3>Expand: <em>${off[0]}</em> <span class="sub">(rotates daily)</span></h3><p>${off[1]}. ${off[2]}</p></div>
- <button class="cta">Talk expansion →</button>`;
-$("caseStudy").textContent="Case study: "+off[3];
+function renderOffer(idx,why){const off=OFFERS[idx];
+ $("offer").innerHTML=`<div><h3>Expand: <em>${off[0]}</em> <span class="sub">${why||"(rotates daily)"}</span></h3><p>${off[1]}. ${off[2]}</p></div>
+ <a class="cta" style="text-decoration:none;display:inline-block;text-align:center" href="https://portfolio-website-five-delta-67.vercel.app/#contact" target="_blank" rel="noopener">Talk expansion →</a>`;
+ $("caseStudy").textContent="Case study: "+off[3]}
+renderOffer(dayIdx);
+function exploreChannel(idx){setTab("overview");renderOffer(idx,"(you asked about this channel)");
+ $("offer").scrollIntoView({behavior:"smooth",block:"center"});
+ $("offer").style.outline="2px solid var(--lime,#d6ff3f)";setTimeout(()=>$("offer").style.outline="",1800)}
 
 /* ============ STALE SOURCE RULE (§2): warning instead of old numbers ============ */
 const SQP_STALE_DAYS=9, SQP_THRESHOLD=8;
+const savedRole=localStorage.getItem("bb_role");
+if(savedRole&&savedRole!=="owner"){const sel=$("roleSel");if(sel){sel.value=savedRole}setRole(savedRole)}
 if(SQP_STALE_DAYS>SQP_THRESHOLD){
  $("sqpStale").style.display="block";
  $("sqpContent").style.display="none";
